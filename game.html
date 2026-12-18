@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Beat The Keeper — the Stretford Talks penalty shootout game. Five penalties. Pick your spot." />
+<link rel="icon" href="data:," />
+<title>Beat The Keeper | Stretford Talks Penalty Shootout</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#08080a; --panel:#121216; --panel2:#1a1a20; --line:#2b2b33;
+    --red:#e10600; --red-dark:#a80400; --white:#f7f7f5; --muted:#a7a7b0;
+    --green:#22c55e; --amber:#f5b301; --pitch1:#1e7a3c; --pitch2:#186331;
+    --display: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Medium", sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:
+      radial-gradient(120% 70% at 50% -10%, #2a0d0d 0%, rgba(8,8,10,0) 55%),
+      var(--bg);
+    color:var(--white); font-family:var(--body);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .app{
+    max-width:940px; margin:0 auto;
+    min-height:calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display:flex; flex-direction:column; gap:10px;
+    padding:12px 14px 14px;
+  }
+
+  /* ---------- header ---------- */
+  header{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .wordmark{ display:flex; align-items:center; gap:9px; font-family:var(--display);
+    letter-spacing:.14em; font-size:15px; color:var(--white); }
+  .wordmark .st{
+    background:var(--red); color:#fff; font-size:14px; letter-spacing:.05em;
+    padding:4px 7px 3px; border-radius:4px; line-height:1;
+    box-shadow:0 2px 10px rgba(225,6,0,.45);
+  }
+  .wordmark small{ color:var(--muted); letter-spacing:.22em; font-size:10px; display:block; margin-top:2px;}
+  .sound-btn{
+    display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:7px 13px;
+    background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+    border-radius:999px; font:600 13px var(--body); cursor:pointer;
+  }
+  .sound-btn svg{ width:17px; height:17px; flex:none; }
+  .sound-btn[aria-pressed="true"]{ color:#fff; border-color:var(--red); }
+  .sound-btn:focus-visible, .restart-btn:focus-visible, .play-again:focus-visible{
+    outline:3px solid #fff; outline-offset:2px;
+  }
+
+  .title-row{ text-align:center; margin-top:2px; }
+  h1{
+    margin:0; font-family:var(--display); font-weight:400; text-transform:uppercase;
+    font-size:clamp(38px, 9vw, 64px); line-height:.95; letter-spacing:.02em;
+  }
+  h1 .beat{ color:var(--red); }
+  .subtitle{ margin:5px 0 0; color:var(--muted); font-size:14px; }
+  .subtitle strong{ color:var(--white); }
+
+  /* ---------- scorebar ---------- */
+  .scorebar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:9px 14px;
+  }
+  .round-box{ display:flex; align-items:center; gap:11px; }
+  .dots{ display:flex; gap:6px; }
+  .dot{
+    width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
+    border:2px solid #3a3a44; color:#55555f; font-size:13px; font-weight:800; background:#0d0d10;
+  }
+  .dot.goal{ background:var(--green); border-color:var(--green); color:#062b14; }
+  .dot.saved{ background:var(--amber); border-color:var(--amber); color:#3a2700; }
+  .dot.miss{ background:#3a3a44; border-color:#3a3a44; color:#c9c9d1; }
+  .dot.next{ border-color:var(--red); color:#fff; animation:pulse-dot 1.4s ease-in-out infinite; }
+  @keyframes pulse-dot{ 50%{ box-shadow:0 0 0 5px rgba(225,6,0,.25);} }
+  .round-label{ font-family:var(--display); letter-spacing:.08em; font-size:16px; text-transform:uppercase; }
+  .round-label span{ color:var(--red); }
+  .stats{ display:flex; gap:16px; }
+  .stat{ text-align:center; min-width:44px; }
+  .stat b{ display:block; font-family:var(--display); font-weight:400; font-size:21px; line-height:1; }
+  .stat i{ font-style:normal; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .stat.goals b{ color:var(--green);} .stat.saves b{ color:var(--amber);}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; flex:1; min-height:360px; border-radius:18px; overflow:hidden;
+    border:1px solid var(--line); background:#0b0e1a; isolation:isolate;
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  /* crowd stand */
+  .stand{
+    position:absolute; inset:0 0 42% 0;
+    background:
+      linear-gradient(180deg, rgba(4,6,16,.25), rgba(4,6,16,.72) 88%),
+      radial-gradient(circle at 3px 3px, #c8b8a6 1.6px, transparent 2.2px),
+      radial-gradient(circle at 9px 10px, #8d99b8 1.6px, transparent 2.2px),
+      radial-gradient(circle at 15px 4px, #b8544e 1.6px, transparent 2.2px),
+      radial-gradient(circle at 6px 15px, #e3ddcf 1.5px, transparent 2.1px),
+      radial-gradient(circle at 14px 14px, #5d6b8c 1.5px, transparent 2.1px),
+      linear-gradient(180deg,#141a30,#0d1122);
+    background-size:auto,18px 18px,18px 18px,18px 18px,18px 18px,18px 18px,auto;
+  }
+  .stand::after{ /* stand roof shadow */
+    content:""; position:absolute; inset:0 0 auto 0; height:34%;
+    background:linear-gradient(180deg, rgba(0,0,0,.65), transparent);
+  }
+  .floodlight{ position:absolute; top:14px; width:74px; height:40px; z-index:2; }
+  .floodlight.left{ left:16px; transform:rotate(6deg);} .floodlight.right{ right:16px; transform:rotate(-6deg);}
+  .floodlight::before{
+    content:""; position:absolute; inset:0; border-radius:5px; background:#05070d;
+    background-image:radial-gradient(circle, #fffbe8 2.4px, rgba(255,251,232,.25) 3.4px, transparent 4.2px);
+    background-size:13px 12px; background-position:center;
+    box-shadow:0 0 42px 14px rgba(255,248,210,.28);
+  }
+  /* ad board */
+  .adboard{
+    position:absolute; left:0; right:0; top:55%; height:34px; z-index:1;
+    background:linear-gradient(180deg,#c00500,#8f0400);
+    display:flex; align-items:center; overflow:hidden; white-space:nowrap;
+    font-family:var(--display); letter-spacing:.3em; font-size:15px; color:rgba(255,255,255,.92);
+    border-top:2px solid rgba(255,255,255,.25); border-bottom:2px solid rgba(0,0,0,.4);
+  }
+  .adboard span{ padding:0 26px; }
+  /* pitch */
+  .pitch{
+    position:absolute; left:0; right:0; bottom:0; height:42%; z-index:0;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.42), transparent 26%),
+      repeating-linear-gradient(90deg, var(--pitch1) 0 64px, var(--pitch2) 64px 128px);
+  }
+  .pitch::before{ /* penalty box lines */
+    content:""; position:absolute; left:12%; right:12%; top:16%; bottom:-4px;
+    border:3px solid rgba(255,255,255,.75); border-bottom:none;
+  }
+  .pitch::after{ /* six-yard line hint */
+    content:""; position:absolute; left:30%; right:30%; top:2%; height:16%;
+    border:3px solid rgba(255,255,255,.55); border-top:none;
+  }
+  .spot{
+    position:absolute; left:50%; bottom:6.5%; width:14px; height:6px; z-index:1;
+    transform:translateX(-50%); border-radius:50%; background:rgba(255,255,255,.9);
+  }
+
+  /* ---------- goal ---------- */
+  #goal{
+    position:absolute; z-index:3; left:50%; top:15%;
+    width:min(90%, 700px); height:47%;
+    transform:translateX(-50%);
+  }
+  .net{
+    position:absolute; inset:0; border-radius:3px;
+    background:
+      linear-gradient(180deg, rgba(10,14,28,.55), rgba(10,14,28,.28) 55%, rgba(8,30,16,.45)),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.34) 0 1px, transparent 1px 15px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.34) 0 1px, transparent 1px 15px);
+  }
+  #goal.ripple .net{ animation:ripple .55s ease-out; }
+  @keyframes ripple{
+    30%{ transform:scale(1.018,1.03) skewX(-.6deg); }
+    60%{ transform:scale(.994,.99) skewX(.4deg); }
+  }
+  .frame{
+    position:absolute; inset:-5px; pointer-events:none; z-index:5;
+    border:7px solid #f4f6f8; border-bottom:none; border-radius:8px 8px 0 0;
+    box-shadow:0 3px 14px rgba(0,0,0,.55), inset 0 2px 3px rgba(0,0,0,.25);
+  }
+  .zones{
+    position:absolute; inset:0; z-index:4;
+    display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr);
+  }
+  .zone{
+    position:relative; border:0; background:transparent; cursor:pointer; padding:0;
+    min-height:44px; font-family:var(--body);
+  }
+  .zone .ring{
+    position:absolute; left:50%; top:50%; width:44px; height:44px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    border:2px dashed rgba(255,255,255,.5);
+    transition:all .15s ease; pointer-events:none;
+  }
+  .zone .ring::after{
+    content:""; position:absolute; left:50%; top:50%; width:7px; height:7px;
+    transform:translate(-50%,-50%); border-radius:50%; background:rgba(255,255,255,.65);
+  }
+  .stage.ready .zone .ring{ animation:ring-breathe 1.8s ease-in-out infinite; }
+  @keyframes ring-breathe{ 50%{ border-color:rgba(255,255,255,.85);} }
+  .zone:hover:not(:disabled), .zone:focus-visible{ background:rgba(225,6,0,.16); outline:none; }
+  .zone:hover:not(:disabled) .ring, .zone:focus-visible .ring{
+    width:56px; height:56px; border:3px solid var(--red); background:rgba(225,6,0,.14);
+  }
+  .zone:hover:not(:disabled) .ring::after, .zone:focus-visible .ring::after{ background:#fff; }
+  .zone:disabled{ cursor:default; }
+  .stage:not(.ready) .zone .ring{ opacity:0; }
+  .zone.chosen{ background:rgba(225,6,0,.22); }
+  .zone .zone-label{
+    position:absolute; left:50%; bottom:7px; transform:translateX(-50%);
+    font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:rgba(255,255,255,0); transition:color .15s; pointer-events:none; white-space:nowrap;
+    text-shadow:0 1px 4px #000;
+  }
+  .zone:hover:not(:disabled) .zone-label, .zone:focus-visible .zone-label{ color:#fff; }
+
+  /* keeper */
+  .keeper{
+    position:absolute; z-index:2; left:50%; bottom:-2px;
+    width:clamp(118px, 23%, 168px); pointer-events:none;
+    transform:translateX(-50%);
+    transition:transform .58s cubic-bezier(.18,.75,.28,1);
+    filter:drop-shadow(0 8px 8px rgba(0,0,0,.5));
+  }
+  .keeper .bounce{ animation:keeper-ready 1.1s ease-in-out infinite; transform-origin:50% 100%; }
+  .keeper.diving .bounce{ animation:none; }
+  @keyframes keeper-ready{ 50%{ transform:translateY(-4px) scaleY(1.015);} }
+  .keeper svg{ display:block; width:100%; height:auto; }
+
+  /* ball */
+  .ball{
+    position:absolute; z-index:6; left:50%; bottom:7.5%;
+    width:clamp(44px, 8vw, 58px); aspect-ratio:1; pointer-events:none;
+    transform:translateX(-50%);
+    filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));
+  }
+  .ball svg{ display:block; width:100%; height:100%; }
+
+  .burst{
+    position:absolute; z-index:6; width:18px; height:18px; border-radius:50%;
+    border:3px solid #fff; pointer-events:none; transform:translate(-50%,-50%);
+    animation:burst .6s ease-out forwards;
+  }
+  @keyframes burst{ to{ width:110px; height:110px; opacity:0; border-width:1px; } }
+  .confetti{ position:absolute; z-index:7; width:8px; height:13px; pointer-events:none;
+    animation:confetti-fall var(--dur) ease-in forwards; }
+  @keyframes confetti-fall{
+    to{ transform:translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity:0; }
+  }
+
+  /* final overlay */
+  .final{
+    position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:18px;
+    background:rgba(4,4,6,.74); backdrop-filter:blur(3px);
+  }
+  .final[hidden]{ display:none; }
+  .final-card{
+    text-align:center; max-width:430px; width:100%;
+    background:linear-gradient(180deg,#191920,#101014);
+    border:1px solid #34343f; border-top:5px solid var(--red);
+    border-radius:18px; padding:26px 24px 22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);
+    animation:card-in .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes card-in{ from{ transform:translateY(22px) scale(.96); opacity:0; } }
+  .final-kicker{ font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); margin:0; }
+  .final-score{ font-family:var(--display); font-size:84px; line-height:1; margin:8px 0 2px; }
+  .final-score small{ font-size:34px; color:var(--muted); }
+  .final-score .scored{ color:var(--red); }
+  .final-dots{ display:flex; justify-content:center; gap:7px; margin:12px 0 4px; }
+  .verdict{ font-size:19px; font-weight:700; margin:10px 0 4px; line-height:1.35; }
+  .final-sub{ color:var(--muted); font-size:14px; margin:0 0 18px; line-height:1.45; }
+  .best-line{ color:var(--amber); font-weight:700; font-size:14px; margin:0 0 14px; min-height:18px; }
+  .play-again{
+    display:inline-block; min-height:52px; padding:14px 38px; border:0; border-radius:999px;
+    background:linear-gradient(180deg,#f0140c,var(--red-dark)); color:#fff; cursor:pointer;
+    font-family:var(--display); font-size:20px; letter-spacing:.12em; text-transform:uppercase;
+    box-shadow:0 10px 26px rgba(225,6,0,.4);
+  }
+  .play-again:active{ transform:scale(.97); }
+
+  /* ---------- feedback + footer ---------- */
+  .feedback{
+    min-height:78px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:6px 10px 2px;
+  }
+  .feedback .call{
+    font-family:var(--display); text-transform:uppercase; letter-spacing:.04em;
+    font-size:clamp(30px, 7vw, 44px); line-height:1;
+  }
+  .feedback .call.is-goal{ color:var(--green); }
+  .feedback .call.is-saved{ color:var(--amber); }
+  .feedback .call.is-miss{ color:#e8e8ee; }
+  .feedback .crowd{ color:var(--muted); font-size:15px; margin-top:5px; line-height:1.4; max-width:560px; }
+  .feedback .crowd strong{ color:var(--white); }
+  .pop{ animation:pop .4s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop{ from{ transform:scale(.7); opacity:0; } }
+
+  footer{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    color:var(--muted); font-size:13px; padding:0 2px;
+  }
+  .hint{ flex:1; min-width:200px; line-height:1.45; }
+  .hint strong{ color:var(--white); }
+  .best{ font-weight:700; color:var(--white); white-space:nowrap; }
+  .best span{ color:var(--amber); }
+  .restart-btn{
+    min-height:38px; padding:7px 14px; border-radius:999px; cursor:pointer;
+    background:transparent; color:var(--muted); border:1px solid var(--line);
+    font:600 13px var(--body);
+  }
+  .restart-btn:hover{ color:#fff; border-color:#4a4a56; }
+
+  @media (max-width:560px){
+    .app{ padding:10px 10px 12px; gap:8px; }
+    .subtitle{ font-size:13px; }
+    .stage{ min-height:296px; }
+    .scorebar{ padding:8px 11px; row-gap:4px; }
+    .feedback .call{ font-size:30px; }
+    .feedback .crowd{ font-size:14px; }
+    footer{ font-size:12px; }
+    #goal{ top:14%; height:49%; width:94%; }
+    .adboard{ top:58%; height:28px; font-size:12px; }
+    .floodlight{ width:54px; height:30px; top:10px; }
+    .stats{ gap:11px; } .stat{ min-width:38px; }
+    .round-label{ font-size:14px; }
+    .dot{ width:23px; height:23px; font-size:12px; }
+    .feedback{ min-height:62px; }
+    .final-score{ font-size:68px; }
+  }
+  @media (max-height:560px) and (orientation:landscape){
+    .subtitle, .hint{ display:none; }
+    h1{ font-size:34px; }
+    .stage{ min-height:0; }
+    .feedback{ min-height:56px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .keeper .bounce, .stage.ready .zone .ring, .dot.next{ animation:none; }
+    .keeper{ transition-duration:.05s; }
+    .pop, .final-card{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="wordmark" aria-label="Stretford Talks">
+      <span class="st">ST</span>
+      <span>STRETFORD TALKS<small>PENALTY SHOOTOUT</small></span>
+    </div>
+    <button class="sound-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="Turn sound on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/>
+        <g id="soundWaves" opacity="0.25"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g>
+        <g id="soundCross"><path d="M16 9l6 6M22 9l-6 6"/></g>
+      </svg>
+      <span id="soundLabel">Sound off</span>
+    </button>
+  </header>
+
+  <div class="title-row">
+    <h1><span class="beat">Beat</span> the Keeper</h1>
+    <p class="subtitle">Five penalties from twelve yards. <strong>Pick your spot</strong> — he reads you better every round.</p>
+  </div>
+
+  <section class="scorebar" aria-label="Score">
+    <div class="round-box">
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <div class="round-label" id="roundLabel">Penalty <span>1</span> of 5</div>
+    </div>
+    <div class="stats">
+      <div class="stat goals"><b id="statGoals">0</b><i>Goals</i></div>
+      <div class="stat saves"><b id="statSaves">0</b><i>Saves</i></div>
+      <div class="stat"><b id="statTaken">0/5</b><i>Taken</i></div>
+    </div>
+  </section>
+
+  <main class="stage ready" id="stage">
+    <div class="stand" aria-hidden="true"></div>
+    <div class="floodlight left" aria-hidden="true"></div>
+    <div class="floodlight right" aria-hidden="true"></div>
+    <div class="pitch" aria-hidden="true"></div>
+    <div class="adboard" aria-hidden="true">
+      <span>STRETFORD TALKS</span><span>STRETFORD TALKS</span><span>STRETFORD TALKS</span><span>STRETFORD TALKS</span><span>STRETFORD TALKS</span>
+    </div>
+    <div class="spot" aria-hidden="true"></div>
+
+    <div class="goal" id="goal">
+      <div class="net" aria-hidden="true"></div>
+
+      <div class="keeper" id="keeper" aria-hidden="true">
+        <div class="bounce">
+          <svg viewBox="0 0 200 210" role="img" aria-label="Goalkeeper">
+            <!-- legs -->
+            <path d="M84 128 L58 158 L52 196" fill="none" stroke="#15151a" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M116 128 L142 158 L148 196" fill="none" stroke="#15151a" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- socks -->
+            <path d="M54 178 L52 196" stroke="#f5b301" stroke-width="15" stroke-linecap="round"/>
+            <path d="M146 178 L148 196" stroke="#f5b301" stroke-width="15" stroke-linecap="round"/>
+            <!-- boots -->
+            <ellipse cx="47" cy="201" rx="15" ry="7" fill="#0a0a0c"/>
+            <ellipse cx="153" cy="201" rx="15" ry="7" fill="#0a0a0c"/>
+            <!-- arms -->
+            <path d="M72 78 L38 104 L20 132" fill="none" stroke="#f5b301" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M128 78 L162 104 L180 132" fill="none" stroke="#f5b301" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- gloves -->
+            <circle cx="18" cy="138" r="14" fill="#f4f6f8"/>
+            <circle cx="182" cy="138" r="14" fill="#f4f6f8"/>
+            <circle cx="18" cy="138" r="14" fill="none" stroke="#c9ced6" stroke-width="3"/>
+            <circle cx="182" cy="138" r="14" fill="none" stroke="#c9ced6" stroke-width="3"/>
+            <!-- shorts -->
+            <path d="M70 116 h60 l7 30 h-27 l-10-16 -10 16 H63 z" fill="#15151a"/>
+            <!-- torso / jersey -->
+            <path d="M68 62 Q100 50 132 62 L138 122 Q100 132 62 122 Z" fill="#f5b301"/>
+            <path d="M68 62 Q100 50 132 62 L134 82 Q100 70 66 82 Z" fill="#15151a" opacity=".88"/>
+            <path d="M62 104 Q100 114 138 104 L138 122 Q100 132 62 122 Z" fill="#e10600"/>
+            <!-- head -->
+            <circle cx="100" cy="36" r="20" fill="#c98d64"/>
+            <path d="M80 34 Q82 14 100 14 Q118 14 120 34 Q110 24 100 25 Q90 24 80 34 Z" fill="#191410"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="zones" id="zones" role="group" aria-label="Choose where to place your penalty"></div>
+      <div class="frame" aria-hidden="true"></div>
+    </div>
+
+    <div class="ball" id="ball" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="47" fill="#f7f7f5"/>
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#b9bcc4" stroke-width="2"/>
+        <polygon points="50,34 65,45 59,62 41,62 35,45" fill="#15151a"/>
+        <polygon points="50,3 60,14 50,24 40,14" fill="#15151a"/>
+        <polygon points="92,32 84,46 70,42 72,28" fill="#15151a"/>
+        <polygon points="8,32 28,28 30,42 16,46" fill="#15151a"/>
+        <polygon points="78,86 64,80 66,66 80,68" fill="#15151a"/>
+        <polygon points="22,86 20,68 34,66 36,80" fill="#15151a"/>
+        <path d="M50 34 L50 24 M65 45 L70 42 M59 62 L66 66 M41 62 L34 66 M35 45 L30 42" stroke="#9a9da6" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="final" id="final" hidden>
+      <div class="final-card" role="dialog" aria-labelledby="finalScore" aria-describedby="verdict">
+        <p class="final-kicker">Full time from the spot</p>
+        <div class="final-score" id="finalScore"><span class="scored">0</span><small> / 5</small></div>
+        <div class="final-dots" id="finalDots" aria-hidden="true"></div>
+        <p class="verdict" id="verdict"></p>
+        <p class="final-sub" id="finalSub"></p>
+        <p class="best-line" id="bestLine"></p>
+        <button class="play-again" id="playAgain" type="button">Play Again</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="feedback" aria-live="polite">
+    <div class="call" id="call">Pick your spot</div>
+    <div class="crowd" id="crowd">Tap a target in the goal. Corners beat the keeper more often — but you might sky it.</div>
+  </div>
+
+  <footer>
+    <div class="hint"><strong>Top bins</strong> are hardest to save, easiest to miss. <strong>Down the middle</strong> is safe — until he reads you.</div>
+    <div class="best">Best: <span id="bestScore">—</span></div>
+    <button class="restart-btn" id="restartBtn" type="button">Restart</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var ZONES = [
+    { id:"tl", label:"Top left",      col:0, row:0, miss:0.14, beat:0.40 },
+    { id:"tm", label:"Top middle",    col:1, row:0, miss:0.04, beat:0.00 },
+    { id:"tr", label:"Top right",     col:2, row:0, miss:0.14, beat:0.40 },
+    { id:"bl", label:"Bottom left",   col:0, row:1, miss:0.08, beat:0.20 },
+    { id:"bm", label:"Bottom middle", col:1, row:1, miss:0.02, beat:0.00 },
+    { id:"br", label:"Bottom right",  col:2, row:1, miss:0.08, beat:0.20 }
+  ];
+  /* chance the keeper dives exactly where you put it, by penalty number */
+  var READ_CHANCE = [0.16, 0.20, 0.25, 0.30, 0.36];
+  var TOTAL = 5;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var stage = document.getElementById("stage");
+  var goalEl = document.getElementById("goal");
+  var zonesEl = document.getElementById("zones");
+  var keeper = document.getElementById("keeper");
+  var ball = document.getElementById("ball");
+  var dotsEl = document.getElementById("dots");
+  var roundLabel = document.getElementById("roundLabel");
+  var callEl = document.getElementById("call");
+  var crowdEl = document.getElementById("crowd");
+  var finalEl = document.getElementById("final");
+
+  var state = null;
+  var best = null; /* in-session only */
+  var timers = [];
+
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  /* build zones + dots */
+  var zoneBtns = ZONES.map(function(z, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "zone";
+    b.setAttribute("aria-label", "Shoot " + z.label.toLowerCase());
+    b.innerHTML = '<span class="ring"></span><span class="zone-label">' + z.label + "</span>";
+    b.addEventListener("click", function(){ shoot(i); });
+    zonesEl.appendChild(b);
+    return b;
+  });
+
+  function renderDots(container, results, showNext){
+    container.innerHTML = "";
+    for (var i = 0; i < TOTAL; i++){
+      var d = document.createElement("span");
+      d.className = "dot";
+      var r = results[i];
+      if (r === "goal"){ d.classList.add("goal"); d.textContent = "✓"; }
+      else if (r === "saved"){ d.classList.add("saved"); d.textContent = "✕"; }
+      else if (r === "miss"){ d.classList.add("miss"); d.textContent = "–"; }
+      else if (showNext && i === results.length){ d.classList.add("next"); d.textContent = String(i+1); }
+      else d.textContent = String(i+1);
+      container.appendChild(d);
+    }
+  }
+
+  function renderScore(){
+    document.getElementById("statGoals").textContent = state.goals;
+    document.getElementById("statSaves").textContent = state.saves;
+    document.getElementById("statTaken").textContent = state.taken + "/" + TOTAL;
+    var n = Math.min(state.taken + 1, TOTAL);
+    roundLabel.innerHTML = state.taken >= TOTAL
+      ? "Shootout <span>complete</span>"
+      : "Penalty <span>" + n + "</span> of " + TOTAL;
+    renderDots(dotsEl, state.results, !state.busy && state.taken < TOTAL);
+    document.getElementById("bestScore").textContent = best === null ? "—" : best + "/5";
+  }
+
+  function setFeedback(call, cls, crowd){
+    callEl.textContent = call;
+    callEl.className = "call " + (cls || "");
+    crowdEl.innerHTML = crowd;
+    callEl.classList.remove("pop"); void callEl.offsetWidth; callEl.classList.add("pop");
+  }
+
+  function resetPositions(){
+    keeper.classList.remove("diving");
+    keeper.style.transform = "translateX(-50%)";
+    ball.getAnimations().forEach(function(a){ a.cancel(); });
+    ball.style.opacity = "1";
+  }
+
+  function newGame(){
+    clearTimers();
+    state = { taken:0, goals:0, saves:0, results:[], busy:false };
+    finalEl.hidden = true;
+    zoneBtns.forEach(function(b){ b.disabled = false; b.classList.remove("chosen"); });
+    stage.classList.add("ready");
+    goalEl.classList.remove("ripple");
+    resetPositions();
+    setFeedback("Pick your spot", "",
+      "Tap a target in the goal. Corners beat the keeper more often — but you might sky it.");
+    renderScore();
+  }
+
+  /* ---------------- sound (synthesised, off by default) ---------------- */
+  var soundOn = false, actx = null;
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+    document.getElementById("soundLabel").textContent = soundOn ? "Sound on" : "Sound off";
+    document.getElementById("soundWaves").setAttribute("opacity", soundOn ? "1" : "0.25");
+    document.getElementById("soundCross").style.display = soundOn ? "none" : "";
+    if (soundOn){
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      whistle(1);
+    }
+  });
+  function noiseBuffer(){
+    var len = actx.sampleRate * 1.6, buf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
+    return buf;
+  }
+  function crowdNoise(freq, peak, dur, sweepTo){
+    if (!soundOn || !actx) return;
+    var src = actx.createBufferSource(); src.buffer = noiseBuffer();
+    var f = actx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.6;
+    f.frequency.setValueAtTime(freq, actx.currentTime);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, actx.currentTime + dur);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(peak, actx.currentTime + dur*0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    src.connect(f); f.connect(g); g.connect(actx.destination);
+    src.start(); src.stop(actx.currentTime + dur + 0.05);
+  }
+  function kickSound(){
+    if (!soundOn || !actx) return;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(160, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(48, actx.currentTime + 0.14);
+    g.gain.setValueAtTime(0.5, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.16);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.18);
+  }
+  function whistle(blasts){
+    if (!soundOn || !actx) return;
+    for (var i = 0; i < blasts; i++){
+      (function(delay){
+        var t = actx.currentTime + delay;
+        var o = actx.createOscillator(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+        o.type = "square"; o.frequency.value = 2350;
+        lfo.frequency.value = 38; lg.gain.value = 320;
+        lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+        g.gain.setValueAtTime(0.07, t + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); lfo.start(t); o.stop(t + 0.22); lfo.stop(t + 0.22);
+      })(i * 0.28);
+    }
+  }
+
+  /* ---------------- shooting ---------------- */
+  var GOAL_LINES = [
+    "The away end goes limbs! What a penalty.",
+    "Buried it. Cue the roar from the stand.",
+    "Clinical. The net is still shaking.",
+    "No keeper in the world saves that one.",
+    "Struck with total conviction. Get in!"
+  ];
+  var WRONG_WAY_LINES = [
+    "Sent him the wrong way! The crowd loves that.",
+    "Keeper's on the floor, ball's in the net. Beautiful.",
+    "He bought the dummy completely. Limbs everywhere."
+  ];
+  var TOP_BIN_LINES = [
+    "Top bins! Absolutely unsaveable.",
+    "Into the postage stamp. Keeper had no chance.",
+    "That is as good as penalties get."
+  ];
+  var SAVE_LINES = [
+    "Strong wrists! He read it all the way.",
+    "Read like a book. The crowd groans as one.",
+    "He guessed right — and got everything behind it.",
+    "Kept out! The keeper is mobbed by absolutely nobody, but he enjoyed that."
+  ];
+  var MISS_LINES = [
+    "Off target. Head in hands all round.",
+    "The groan says it all. That had to hit the target.",
+    "Too much on it — the keeper didn't even need to move."
+  ];
+  var SKY_LINES = [
+    "Skied it! Row Z is ducking for cover.",
+    "Over the bar. Somewhere, a ball boy is still running."
+  ];
+  var WIDE_LINES = [
+    "Dragged wide of the post. Inches in it.",
+    "Past the post! The keeper was beaten, the goal wasn't."
+  ];
+
+  function zoneCenter(i){
+    var r = zoneBtns[i].getBoundingClientRect();
+    var s = stage.getBoundingClientRect();
+    return { x: r.left - s.left + r.width/2, y: r.top - s.top + r.height/2, w: r.width, h: r.height };
+  }
+
+  function shoot(i){
+    if (!state || state.busy || state.taken >= TOTAL) return;
+    state.busy = true;
+    stage.classList.remove("ready");
+    zoneBtns.forEach(function(b){ b.disabled = true; });
+    zoneBtns[i].classList.add("chosen");
+
+    var zone = ZONES[i];
+    var round = state.taken; /* 0-based */
+
+    /* keeper decision: reads you better each round */
+    var keeperZone;
+    if (Math.random() < READ_CHANCE[round]) keeperZone = i;
+    else {
+      do { keeperZone = Math.floor(Math.random()*6); } while (keeperZone === i);
+    }
+
+    /* outcome */
+    var outcome;
+    if (Math.random() < zone.miss) outcome = "miss";
+    else if (keeperZone === i && Math.random() >= zone.beat) outcome = "saved";
+    else outcome = "goal";
+
+    /* geometry */
+    var stageRect = stage.getBoundingClientRect();
+    var ballRect = ball.getBoundingClientRect();
+    var ballCx = ballRect.left - stageRect.left + ballRect.width/2;
+    var ballCy = ballRect.top - stageRect.top + ballRect.height/2;
+    var target = zoneCenter(i);
+
+    var tx = target.x, ty = target.y;
+    if (outcome === "miss"){
+      if (zone.row === 0 && zone.col === 1){ ty -= target.h * 0.95; }        /* over the bar */
+      else if (zone.row === 0){ tx += (zone.col === 0 ? -1 : 1) * target.w * 0.72; ty -= target.h * 0.55; }
+      else if (zone.col === 1){ tx += (Math.random() < 0.5 ? -1 : 1) * target.w * 1.15; }
+      else { tx += (zone.col === 0 ? -1 : 1) * target.w * 0.78; }
+    }
+    var dx = tx - ballCx, dy = ty - ballCy;
+    var flyMs = reduced ? 60 : 560;
+
+    kickSound();
+
+    /* keeper dive */
+    var kTarget = zoneCenter(keeperZone);
+    var kRect = keeper.getBoundingClientRect();
+    var kCx = kRect.left - stageRect.left + kRect.width/2;
+    var kCy = kRect.top - stageRect.top + kRect.height/2;
+    var kz = ZONES[keeperZone];
+    var kdx = (kTarget.x - kCx) * 0.74;
+    var kdy = (kTarget.y - kCy) * 0.74;
+    var rot = kz.col === 0 ? -76 : kz.col === 2 ? 76 : 0;
+    if (kz.col === 1 && kz.row === 0) kdy *= 1.15;
+    if (kz.col === 1 && kz.row === 1){ kdy = Math.max(kdy, 0); }
+    later(function(){
+      keeper.classList.add("diving");
+      keeper.style.transform =
+        "translate(calc(-50% + " + kdx + "px), " + kdy + "px) rotate(" + rot + "deg)" +
+        (kz.col === 1 && kz.row === 1 ? " scale(0.94)" : "");
+    }, reduced ? 0 : 70);
+
+    /* ball flight */
+    var flight = ball.animate([
+      { transform: "translate(-50%, 0) scale(1) rotate(0deg)" },
+      { transform: "translate(calc(-50% + " + dx + "px), " + dy + "px) scale(0.44) rotate(520deg)" }
+    ], { duration: flyMs, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
+
+    flight.onfinish = function(){ resolveShot(i, keeperZone, outcome, tx, ty, dx, dy); };
+  }
+
+  function resolveShot(i, keeperZone, outcome, tx, ty, dx, dy){
+    var zone = ZONES[i];
+    state.taken++;
+    state.results.push(outcome);
+    if (outcome === "goal") state.goals++;
+    if (outcome === "saved") state.saves++;
+    renderScore();
+
+    if (outcome === "goal"){
+      goalEl.classList.add("ripple");
+      burst(tx, ty);
+      confetti(tx, ty);
+      crowdNoise(900, 0.32, 1.5, 1400);
+      var line = (zone.row === 0 && zone.col !== 1) ? pick(TOP_BIN_LINES)
+        : (Math.abs(ZONES[keeperZone].col - zone.col) === 2) ? pick(WRONG_WAY_LINES)
+        : pick(GOAL_LINES);
+      setFeedback("Goal!", "is-goal", line);
+      /* ball drops into the net */
+      ball.animate([
+        { transform: "translate(calc(-50% + " + dx + "px), " + dy + "px) scale(0.44) rotate(520deg)" },
+        { transform: "translate(calc(-50% + " + dx + "px), " + (dy + 34) + "px) scale(0.42) rotate(560deg)" }
+      ], { duration: reduced ? 40 : 420, easing: "ease-in", fill: "forwards" });
+    } else if (outcome === "saved"){
+      crowdNoise(500, 0.2, 1.0, 300);
+      setFeedback("Saved!", "is-saved", pick(SAVE_LINES));
+      /* ball deflects away */
+      var dir = zone.col === 0 ? -1 : zone.col === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+      ball.animate([
+        { transform: "translate(calc(-50% + " + dx + "px), " + dy + "px) scale(0.44) rotate(520deg)" },
+        { transform: "translate(calc(-50% + " + (dx + dir*130) + "px), " + (dy + 90) + "px) scale(0.62) rotate(760deg)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + (dx + dir*190) + "px), " + (dy + 150) + "px) scale(0.7) rotate(880deg)", opacity: 0 }
+      ], { duration: reduced ? 40 : 650, easing: "ease-out", fill: "forwards" });
+    } else {
+      crowdNoise(420, 0.18, 1.1, 240);
+      var mLine = (zone.row === 0 && zone.col === 1) ? pick(SKY_LINES)
+        : (zone.col !== 1) ? pick(WIDE_LINES) : pick(MISS_LINES);
+      setFeedback("Off target!", "is-miss", mLine);
+      ball.animate([
+        { transform: "translate(calc(-50% + " + dx + "px), " + dy + "px) scale(0.44) rotate(520deg)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + (dx*1.08) + "px), " + (dy - 26) + "px) scale(0.36) rotate(640deg)", opacity: 0 }
+      ], { duration: reduced ? 40 : 480, easing: "ease-out", fill: "forwards" });
+    }
+
+    later(function(){
+      zoneBtns[i].classList.remove("chosen");
+      goalEl.classList.remove("ripple");
+      if (state.taken >= TOTAL){ finishGame(); return; }
+      resetPositions();
+      state.busy = false;
+      zoneBtns.forEach(function(b){ b.disabled = false; });
+      stage.classList.add("ready");
+      renderScore();
+      if (state.taken === 3){
+        crowdEl.innerHTML = "Two to go — <strong>he's reading you now.</strong> Corners or bust?";
+      } else if (state.taken === 4){
+        crowdEl.innerHTML = "Last one. <strong>Make it count.</strong>";
+      }
+    }, reduced ? 500 : 1750);
+  }
+
+  function burst(x, y){
+    if (reduced) return;
+    var b = document.createElement("div");
+    b.className = "burst";
+    b.style.left = x + "px"; b.style.top = y + "px";
+    stage.appendChild(b);
+    later(function(){ b.remove(); }, 650);
+  }
+  function confetti(x, y){
+    if (reduced) return;
+    var colors = ["#e10600", "#ffffff", "#f5b301"];
+    for (var n = 0; n < 34; n++){
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = x + "px"; c.style.top = y + "px";
+      c.style.background = colors[n % 3];
+      c.style.setProperty("--dx", (Math.random()*340 - 170) + "px");
+      c.style.setProperty("--dy", (120 + Math.random()*220) + "px");
+      c.style.setProperty("--rot", (Math.random()*720 - 360) + "deg");
+      c.style.setProperty("--dur", (0.9 + Math.random()*0.7) + "s");
+      stage.appendChild(c);
+      (function(el){ later(function(){ el.remove(); }, 1750); })(c);
+    }
+  }
+
+  var VERDICTS = [
+    { v:"None. The keeper sends his regards.", s:"Five penalties, zero goals. The stand is stunned into silence. Run it back — it can only get better." },
+    { v:"One. Rough day from twelve yards.", s:"The keeper had your number. Screenshot it if you dare, or quietly hit Play Again." },
+    { v:"Two scored. He won that battle.", s:"A couple of tidy finishes in there, but the keeper read you too often. One more go?" },
+    { v:"Three scored. You beat him more often than not.", s:"A proper shootout performance. Screenshot your score and drop it in the comments." },
+    { v:"Four out of five. Top-corner merchant.", s:"Ice cold from the spot. Screenshot that score — that's bragging rights." },
+    { v:"Perfect five. Ice in the veins.", s:"Untouchable. Screenshot it and drop it in the comments — nobody's beating that." }
+  ];
+
+  function finishGame(){
+    state.busy = false;
+    resetPositions();
+    var score = state.goals;
+    var isBest = best === null || score > best;
+    if (isBest) best = score;
+    renderScore();
+    document.getElementById("finalScore").innerHTML =
+      '<span class="scored">' + score + '</span><small> / 5</small>';
+    renderDots(document.getElementById("finalDots"), state.results, false);
+    document.getElementById("verdict").textContent = VERDICTS[score].v;
+    document.getElementById("finalSub").textContent = VERDICTS[score].s;
+    document.getElementById("bestLine").textContent = isBest
+      ? (score === 5 ? "★ New best score — a perfect five ★" : "★ New best score this session ★")
+      : "Best this session: " + best + "/5";
+    setFeedback(score >= 3 ? "Shootout won!" : "Shootout lost",
+      score >= 3 ? "is-goal" : "is-saved",
+      "You scored <strong>" + score + " of 5</strong>. " +
+      (score >= 3 ? "The crowd is bouncing." : "The keeper takes the glory this time."));
+    whistle(3);
+    if (score >= 4) crowdNoise(900, 0.3, 1.8, 1300);
+    finalEl.hidden = false;
+    document.getElementById("playAgain").focus({ preventScroll: true });
+  }
+
+  document.getElementById("playAgain").addEventListener("click", newGame);
+  document.getElementById("restartBtn").addEventListener("click", newGame);
+
+  newGame();
+})();
+</script>
+</body>
+</html>
